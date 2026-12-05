@@ -42,24 +42,30 @@ class Fancy:
     def reset(self):
         self.buffer = "0"
 
-    def press_sequence(self, btn_seq: list) -> int:
+    def set_buffer(self, num):
+        self.buffer = str(num)
+
+    def press_btn(self, btn: str):
+        match list(btn):
+            case ["[", num, "]"]:
+                self.b_A(num)
+            case ["[", "*", num, "]"]:
+                self.b_A_mult(int(num))
+            case ["[", "/", num, "]"]:
+                self.b_A_div(num)
+            case ["[", num1, "-", ">", num2, "]"]:
+                self.b_A_to_B(num1, num2)
+            case ["[", "o", "c", "t", "]"]:
+                self.b_oct()
+            case ["[", "b", "k", "s", "p", "]"]:
+                self.b_bksp()
+
+    def press_sequence(self, btn_seq: list, reset=True) -> int:
         self.reset()
         # print(f"sequence: {btn_seq}")
         for btn in btn_seq:
             # print(list(btn))
-            match list(btn):
-                case ["[", num, "]"]:
-                    self.b_A(num)
-                case ["[", "*", num, "]"]:
-                    self.b_A_mult(int(num))
-                case ["[", "/", num, "]"]:
-                    self.b_A_div(num)
-                case ["[", num1, "-", ">", num2, "]"]:
-                    self.b_A_to_B(num1, num2)
-                case ["[", "o", "c", "t", "]"]:
-                    self.b_oct()
-                case ["[", "b", "k", "s", "p", "]"]:
-                    self.b_bksp()
+            self.press_btn(btn)
             # print(self.get_result())
         return self.get_result()
 
@@ -88,8 +94,6 @@ class Part1:
         print("Running")
         input = adc.get_input()
         # input = "[9] [*9] [/2] [1->9] [oct] [bksp]"
-        # input = "[9] [oct] [1->9] [oct]"
-        # input = "[1] [6] [/7]"
 
         self.buttons = input.strip().split(" ")
         print(self.buttons)
@@ -133,40 +137,34 @@ class Part2:
 
     def run(self):
         print("Running")
-        # input = adc.get_input()
-        input = "[9] [*9] [/2] [1->9] [oct] [bksp]"
-        # input = "[9] [oct] [1->9] [oct]"
-        # input = "[1] [6] [/7]"
+        input = adc.get_input()
+        # input = "[9] [*9] [/2] [1->9] [oct] [bksp]"
 
         self.buttons = input.strip().split(" ")
         print(self.buttons)
-        self.fancy.press_sequence(self.buttons)
 
-        m_list = gen_mutate_list(self.buttons)
-        # pprint(m_list)
-        print(f"Size of all available mutations: {len(m_list)}")
+        # Solved with a hint from
+        # https://www.reddit.com/r/adventofcode/comments/1ydc9xb/2026_day_5_part_2_pushing_buttons_visualization/
 
-        possible_numbers = dict()
+        possible_numbers = set()
+        possible_numbers.add(0)
 
-        for btn_seq in m_list:
-            # print(btn_seq)
-            # if btn_seq[0][2] != ']':
-            # continue
-            result = self.fancy.press_sequence(btn_seq)
-            if result == 0:
-                continue
-            print("--------")
-            print(btn_seq)
-            print(result)
-            if result not in possible_numbers.keys():
-                possible_numbers[result] = btn_seq
-            # if result not in possible_numbers.keys():
-            #     possible_numbers[result] = list()
-            # possible_numbers[result].append(btn_seq)
+        limit = 9999
 
-        pprint(possible_numbers)
+        for _ in range(10000):
+            size_start = len(possible_numbers)
+            for n in list(possible_numbers):
+                for btn in self.buttons:
+                    self.fancy.set_buffer(n)
+                    self.fancy.press_btn(btn)
+                    if self.fancy.get_result() <= limit:
+                        possible_numbers.add(self.fancy.get_result())
+            print(len(possible_numbers))
+            if len(possible_numbers) == size_start:
+                break
+
         sum = 0
-        for k in possible_numbers.keys():
+        for k in possible_numbers:
             sum += k
 
         print(f"Sum of possible numbers: {sum}")
